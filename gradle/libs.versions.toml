@@ -1,0 +1,51 @@
+[versions]
+kotlin = "2.4.21"
+shadow = "9.6.1"
+cloudburst-protocol = "3.0.0.Beta15-SNAPSHOT"
+cloudburst-nethernet = "2.0.0.CR6-SNAPSHOT"
+libdatachannel = "0.24.6.0-20261211.180842-17"
+nbt = "3.1.0.Final"
+leveldb = "1.1.0"
+nimbus-jwt = "10.3"
+fastutil = "8.5.19"
+caffeine = "3.3.1"
+jctools = "4.0.7"
+joml = "1.10.8"
+coroutines = "1.11.0"
+adventure = "5.2.0"
+gson = "2.15.0"
+slf4j = "2.0.17"
+log4j = "2.26.1"
+night-config = "3.9.0"
+junit = "5.13.4"
+
+[libraries]
+cloudburst-protocol = { module = "org.cloudburstmc.protocol:bedrock-connection", version.ref = "cloudburst-protocol" }
+cloudburst-nethernet = { module = "org.cloudburstmc.netty:netty-transport-nethernet", version.ref = "cloudburst-nethernet" }
+libdatachannel = { module = "dev.opencollab:libdatachannel-java-arch-detect", version.ref = "libdatachannel" }
+cloudburst-nbt = { module = "org.cloudburstmc:nbt", version.ref = "nbt" }
+leveldb = { module = "com.hivemc.leveldb:leveldb", version.ref = "leveldb" }
+nimbus-jwt = { module = "com.nimbusds:nimbus-jose-jwt", version.ref = "nimbus-jwt" }
+fastutil = { module = "it.unimi.dsi:fastutil", version.ref = "fastutil" }
+caffeine = { module = "com.github.ben-manes.caffeine:caffeine", version.ref = "caffeine" }
+jctools = { module = "org.jctools:jctools-core", version.ref = "jctools" }
+joml = { module = "org.joml:joml", version.ref = "joml" }
+kotlinx-coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+adventure-api = { module = "net.kyori:adventure-api", version.ref = "adventure" }
+adventure-minimessage = { module = "net.kyori:adventure-text-minimessage", version.ref = "adventure" }
+adventure-legacy = { module = "net.kyori:adventure-text-serializer-legacy", version.ref = "adventure" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
+log4j-slf4j2 = { module = "org.apache.logging.log4j:log4j-slf4j2-impl", version.ref = "log4j" }
+log4j-core = { module = "org.apache.logging.log4j:log4j-core", version.ref = "log4j" }
+night-config-toml = { module = "com.electronwill.night-config:toml", version.ref = "night-config" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+
+[bundles]
+adventure = ["adventure-api", "adventure-minimessage", "adventure-legacy"]
+log4j = ["slf4j-api", "log4j-slf4j2", "log4j-core"]
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
