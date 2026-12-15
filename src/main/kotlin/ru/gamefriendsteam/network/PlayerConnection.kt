@@ -1,17 +1,31 @@
 package ru.gamefriendsteam.network
 
 import org.cloudburstmc.protocol.bedrock.BedrockServerSession
-import org.cloudburstmc.protocol.bedrock.data.PacketCompressionAlgorithm
 import org.cloudburstmc.protocol.bedrock.data.PlayerAuthInputData
 import org.cloudburstmc.protocol.bedrock.data.definitions.ItemDefinition
-import org.cloudburstmc.protocol.bedrock.packet.*
+import org.cloudburstmc.protocol.bedrock.packet.BedrockPacket
+import org.cloudburstmc.protocol.bedrock.packet.BedrockPacketHandler
+import org.cloudburstmc.protocol.bedrock.packet.LoginPacket
+import org.cloudburstmc.protocol.bedrock.packet.PlayerAuthInputPacket
+import org.cloudburstmc.protocol.bedrock.packet.RequestChunkRadiusPacket
+import org.cloudburstmc.protocol.bedrock.packet.RequestNetworkSettingsPacket
+import org.cloudburstmc.protocol.bedrock.packet.ResourcePackClientResponsePacket
+import org.cloudburstmc.protocol.bedrock.packet.SetLocalPlayerAsInitializedPacket
 import org.cloudburstmc.protocol.common.PacketSignal
 import org.cloudburstmc.protocol.common.SimpleDefinitionRegistry
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import ru.gamefriendsteam.NeedlelyServer
 import ru.gamefriendsteam.network.nethernet.NetherNetPeer
-import java.util.UUID
+import ru.gamefriendsteam.network.protocol.MovePlayerPacket
+import ru.gamefriendsteam.network.protocol.NetworkSettingsPacket
+import ru.gamefriendsteam.network.protocol.PlayStatusPacket
+import ru.gamefriendsteam.network.protocol.ResourcePackStackPacket
+import ru.gamefriendsteam.network.protocol.ResourcePacksInfoPacket
+import ru.gamefriendsteam.network.protocol.SetEntityDataPacket
+import ru.gamefriendsteam.network.protocol.UpdateAbilitiesPacket
+import ru.gamefriendsteam.network.protocol.send
+import ru.gamefriendsteam.network.protocol.sendImmediately
 
 class PlayerConnection(
     private val server: NeedlelyServer,
@@ -35,19 +49,10 @@ class PlayerConnection(
         val expected = server.codec.protocolVersion
         session.codec = server.codec
         if (packet.protocolVersion != expected) {
-            session.sendPacketImmediately(PlayStatusPacket().apply {
-                status = if (packet.protocolVersion < expected) {
-                    PlayStatusPacket.Status.LOGIN_FAILED_CLIENT_OLD
-                } else {
-                    PlayStatusPacket.Status.LOGIN_FAILED_SERVER_OLD
-                }
-            })
+            session.sendImmediately(PlayStatusPacket.unsupportedProtocol(packet.protocolVersion, expected))
             return kick("Unsupported protocol ${packet.protocolVersion}, expected $expected")
         }
-        session.sendPacketImmediately(NetworkSettingsPacket().apply {
-            compressionThreshold = 1
-            compressionAlgorithm = PacketCompressionAlgorithm.ZLIB
-        })
+        session.sendImmediately(NetworkSettingsPacket())
         peer.enableCompression()
         state = ConnectionState.LOGIN
         return PacketSignal.HANDLED
@@ -78,18 +83,15 @@ class PlayerConnection(
 
     private fun startResourcePacks() {
         state = ConnectionState.RESOURCE_PACKS
-        session.sendPacket(PlayStatusPacket().apply { status = PlayStatusPacket.Status.LOGIN_SUCCESS })
-        session.sendPacket(ResourcePacksInfoPacket().apply {
-            worldTemplateId = UUID(0, 0)
-            worldTemplateVersion = ""
-        })
+        session.send(PlayStatusPacket.loginSuccess())
+        session.send(ResourcePacksInfoPacket)
     }
 
     override fun handle(packet: ResourcePackClientResponsePacket): PacketSignal {
         if (state != ConnectionState.RESOURCE_PACKS) return kick("Unexpected packet")
         when (packet.status) {
             ResourcePackClientResponsePacket.Status.HAVE_ALL_PACKS ->
-                session.sendPacket(ResourcePackStackPacket().apply { gameVersion = "*" })
+                session.send(ResourcePackStackPacket)
             ResourcePackClientResponsePacket.Status.COMPLETED -> startGame()
             else -> return kick("Resource packs refused")
         }
@@ -103,7 +105,7 @@ class PlayerConnection(
         helper.itemDefinitions = SimpleDefinitionRegistry.builder<ItemDefinition>()
             .addAll(server.registries.items.definitions)
             .build()
-        SpawnPackets.all(server.config, server.registries).forEach(session::sendPacket)
+        JoinSequence.packets(server.config, server.registries).forEach(session::send)
     }
 
     override fun handle(packet: RequestChunkRadiusPacket): PacketSignal {
@@ -112,7 +114,7 @@ class PlayerConnection(
         chunks.sendAroundCenter()
         if (!spawned) {
             spawned = true
-            session.sendPacket(PlayStatusPacket().apply { status = PlayStatusPacket.Status.PLAYER_SPAWN })
+            session.send(PlayStatusPacket.playerSpawn())
         }
         return PacketSignal.HANDLED
     }
@@ -120,22 +122,14 @@ class PlayerConnection(
     override fun handle(packet: PlayerAuthInputPacket): PacketSignal {
         if (!spawned) return PacketSignal.HANDLED
         if (PlayerAuthInputData.START_FLYING in packet.inputData) {
-            session.sendPacket(SpawnPackets.abilities(flying = true))
+            session.send(UpdateAbilitiesPacket(flying = true))
         }
         if (PlayerAuthInputData.STOP_FLYING in packet.inputData) {
-            session.sendPacket(SpawnPackets.abilities(flying = false))
+            session.send(UpdateAbilitiesPacket(flying = false))
         }
         val position = packet.position
         if (position.y < FALL_LIMIT) {
-            session.sendPacket(MovePlayerPacket().apply {
-                runtimeEntityId = SpawnPackets.PLAYER_ID
-                this.position = SpawnPackets.spawnPosition
-                rotation = packet.rotation
-                mode = MovePlayerPacket.Mode.TELEPORT
-                teleportationCause = MovePlayerPacket.TeleportationCause.BEHAVIOR
-                isOnGround = true
-                tick = packet.tick
-            })
+            session.send(MovePlayerPacket.teleportToSpawn(packet.rotation, packet.tick))
             return PacketSignal.HANDLED
         }
         chunks.moveTo(position.x, position.z)
@@ -143,7 +137,7 @@ class PlayerConnection(
     }
 
     override fun handle(packet: SetLocalPlayerAsInitializedPacket): PacketSignal {
-        session.sendPacket(SpawnPackets.entityData())
+        session.send(SetEntityDataPacket.localPlayer())
         log.info("{} joined the server", name)
         return PacketSignal.HANDLED
     }

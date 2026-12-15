@@ -1,11 +1,11 @@
 package ru.gamefriendsteam.network
 
-import org.cloudburstmc.math.vector.Vector3i
 import org.cloudburstmc.protocol.bedrock.BedrockServerSession
-import org.cloudburstmc.protocol.bedrock.packet.ChunkRadiusUpdatedPacket
-import org.cloudburstmc.protocol.bedrock.packet.LevelChunkPacket
-import org.cloudburstmc.protocol.bedrock.packet.NetworkChunkPublisherUpdatePacket
 import ru.gamefriendsteam.level.generator.PlatformGenerator
+import ru.gamefriendsteam.network.protocol.ChunkRadiusUpdatedPacket
+import ru.gamefriendsteam.network.protocol.LevelChunkPacket
+import ru.gamefriendsteam.network.protocol.NetworkChunkPublisherUpdatePacket
+import ru.gamefriendsteam.network.protocol.send
 import kotlin.math.floor
 
 class PlayerChunks(
@@ -20,7 +20,7 @@ class PlayerChunks(
 
     fun setViewDistance(requested: Int) {
         viewDistance = requested.coerceIn(1, maxViewDistance)
-        session.sendPacket(ChunkRadiusUpdatedPacket().apply { radius = viewDistance })
+        session.send(ChunkRadiusUpdatedPacket(viewDistance))
     }
 
     fun sendAroundCenter() = sendAround(center.first, center.second)
@@ -32,10 +32,7 @@ class PlayerChunks(
 
     private fun sendAround(chunkX: Int, chunkZ: Int) {
         center = chunkX to chunkZ
-        session.sendPacket(NetworkChunkPublisherUpdatePacket().apply {
-            position = Vector3i.from(chunkX shl 4, 0, chunkZ shl 4)
-            radius = viewDistance shl 4
-        })
+        session.send(NetworkChunkPublisherUpdatePacket(chunkX, chunkZ, viewDistance))
         val wanted = HashSet<Pair<Int, Int>>()
         for (dx in -viewDistance..viewDistance) {
             for (dz in -viewDistance..viewDistance) {
@@ -49,13 +46,6 @@ class PlayerChunks(
     }
 
     private fun sendChunk(x: Int, z: Int) {
-        val chunk = generator.generate(x, z)
-        session.sendPacket(LevelChunkPacket().apply {
-            chunkX = x
-            chunkZ = z
-            dimension = 0
-            subChunksLength = chunk.sectionsToSend
-            data = chunk.serialize(biomeId)
-        })
+        session.send(LevelChunkPacket(generator.generate(x, z), biomeId))
     }
 }

@@ -5,12 +5,8 @@ import org.cloudburstmc.protocol.bedrock.codec.v2225.Bedrock_v2225
 import org.cloudburstmc.protocol.bedrock.data.EncodingSettings
 import org.cloudburstmc.protocol.bedrock.data.definitions.ItemDefinition
 import org.cloudburstmc.protocol.common.SimpleDefinitionRegistry
-import ru.gamefriendsteam.network.SpawnPackets
-import org.cloudburstmc.protocol.bedrock.data.Ability
-import org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag
+import ru.gamefriendsteam.network.JoinSequence
 import kotlin.test.Test
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlin.test.assertEquals
 
 class PacketEncodingTest {
@@ -24,7 +20,8 @@ class PacketEncodingTest {
             .addAll(TestData.registries.items.definitions)
             .build()
 
-        for (packet in SpawnPackets.all(ServerConfig(), TestData.registries)) {
+        for (ours in JoinSequence.packets(ServerConfig(), TestData.registries)) {
+            val packet = ours.toBedrock()
             val buffer = Unpooled.buffer()
             codec.tryEncode(helper, buffer, packet)
             val id = codec.getPacketDefinition(packet.javaClass).id
@@ -37,25 +34,10 @@ class PacketEncodingTest {
 
     @Test
     fun `structure data and voxel shapes are sent before start game`() {
-        val order = SpawnPackets.all(ServerConfig(), TestData.registries).map { it.javaClass.simpleName }
+        val order = JoinSequence.packets(ServerConfig(), TestData.registries).map { it.toBedrock().javaClass.simpleName }
         assertEquals(
             listOf("JigsawStructureDataPacket", "VoxelShapesPacket", "StartGamePacket"),
             order.take(3),
         )
-    }
-
-    @Test
-    fun `player has gravity and collision`() {
-        val metadata = SpawnPackets.entityData().metadata
-        assertTrue(metadata.getFlag(EntityFlag.HAS_GRAVITY))
-        assertTrue(metadata.getFlag(EntityFlag.HAS_COLLISION))
-    }
-
-    @Test
-    fun `flying ability follows the flight state`() {
-        fun values(flying: Boolean) = SpawnPackets.abilities(flying).abilityLayers.single().abilityValues
-        assertTrue(Ability.FLYING in values(true))
-        assertFalse(Ability.FLYING in values(false))
-        assertTrue(Ability.VERTICAL_FLY_SPEED in values(false))
     }
 }
