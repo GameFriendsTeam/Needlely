@@ -13,7 +13,7 @@ import org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag
 import org.cloudburstmc.protocol.bedrock.packet.*
 import org.cloudburstmc.protocol.common.util.OptionalBoolean
 import ru.gamefriendsteam.registry.Registries
-import ru.gamefriendsteam.config.ServerConfig
+import ru.gamefriendsteam.ServerConfig
 import ru.gamefriendsteam.level.generator.PlatformGenerator
 import java.util.UUID
 

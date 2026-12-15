@@ -1,4 +1,4 @@
-package ru.gamefriendsteam.config
+package ru.gamefriendsteam
 
 import java.io.File
 

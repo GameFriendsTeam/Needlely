@@ -57,7 +57,7 @@ kotlin {
 }
 
 application {
-    mainClass.set("ru.gamefriendsteam.MainKt")
+    mainClass.set("ru.gamefriendsteam.NeedlelyServerKt")
     applicationDefaultJvmArgs = listOf(
         "--enable-native-access=ALL-UNNAMED",
         "--sun-misc-unsafe-memory-access=allow"

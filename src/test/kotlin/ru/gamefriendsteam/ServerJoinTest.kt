@@ -30,9 +30,7 @@ import org.jose4j.json.JsonUtil
 import org.jose4j.jws.JsonWebSignature
 import ru.gamefriendsteam.network.Authenticator
 import ru.gamefriendsteam.network.LoginRejected
-import ru.gamefriendsteam.server.NeedlelyServer
 import ru.gamefriendsteam.blocks.Blocks
-import ru.gamefriendsteam.config.ServerConfig
 import java.security.KeyPairGenerator
 import java.security.spec.ECGenParameterSpec
 import java.util.Base64

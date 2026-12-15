@@ -1,7 +1,5 @@
 package ru.gamefriendsteam
 
-import ru.gamefriendsteam.config.ConfigLoader
-import ru.gamefriendsteam.config.ServerConfig
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals

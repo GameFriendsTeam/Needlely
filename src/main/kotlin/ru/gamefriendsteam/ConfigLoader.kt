@@ -1,4 +1,4 @@
-package ru.gamefriendsteam.config
+package ru.gamefriendsteam
 
 import com.electronwill.nightconfig.core.Config
 import com.electronwill.nightconfig.toml.TomlParser

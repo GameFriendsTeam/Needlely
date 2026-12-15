@@ -12,7 +12,7 @@ import org.cloudburstmc.protocol.bedrock.packet.*
 import org.cloudburstmc.protocol.common.PacketSignal
 import org.slf4j.LoggerFactory
 import org.slf4j.Logger
-import ru.gamefriendsteam.server.NeedlelyServer
+import ru.gamefriendsteam.NeedlelyServer
 import kotlin.math.floor
 
 class PlayerConnection(

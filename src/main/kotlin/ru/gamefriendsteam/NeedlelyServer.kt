@@ -1,4 +1,4 @@
-package ru.gamefriendsteam.server
+package ru.gamefriendsteam
 
 import io.netty.bootstrap.ServerBootstrap
 import io.netty.channel.Channel
@@ -15,11 +15,16 @@ import org.slf4j.LoggerFactory
 import ru.gamefriendsteam.network.NetherNetInitializer
 import ru.gamefriendsteam.network.PlayerConnection
 import ru.gamefriendsteam.registry.Registries
-import ru.gamefriendsteam.config.ServerConfig
 import ru.gamefriendsteam.level.generator.PlatformGenerator
+import java.io.File
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.system.exitProcess
 
 const val GAME_VERSION = "1.26.65"
+
+private val CONFIG_FILE = File("needlely.toml")
+private val mainLog = LoggerFactory.getLogger("Main")
 
 class NeedlelyServer(val config: ServerConfig, val registries: Registries) : AutoCloseable {
     private val log = LoggerFactory.getLogger(NeedlelyServer::class.java)
@@ -50,7 +55,7 @@ class NeedlelyServer(val config: ServerConfig, val registries: Registries) : Aut
             .channel()
 
         log.info("Network started on {}:{}", config.host, config.port)
-        if (!config.onlineMode) log.warn("Xbox authentication is disabled (--offline): player names are not verified")
+        if (!config.onlineMode) log.warn("Xbox authentication is disabled (online-mode = false): player names are not verified")
     }
 
     private fun loadMojangKeys() {
@@ -58,7 +63,7 @@ class NeedlelyServer(val config: ServerConfig, val registries: Registries) : Aut
             EncryptionUtils.getMojangPublicKey()
         } catch (e: LinkageError) {
             group.shutdownGracefully()
-            throw IllegalStateException("Cannot reach Mojang servers. Use --offline to run without internet", e)
+            throw IllegalStateException("Cannot reach Mojang servers. Set online-mode = false in needlely.toml to run without internet", e)
         }
     }
 
@@ -98,4 +103,31 @@ class NeedlelyServer(val config: ServerConfig, val registries: Registries) : Aut
     companion object {
         val CODEC: BedrockCodec = Bedrock_v2225.CODEC
     }
+}
+
+fun main() {
+    val startedAt = System.nanoTime()
+    printBanner(BuildInfo.load())
+    try {
+        val config = ConfigLoader.load(CONFIG_FILE)
+        mainLog.info("Config: {}", CONFIG_FILE.path)
+        mainLog.info("Port: {} (TCP and UDP), transport: NetherNet", config.port)
+        mainLog.info("Loading registries...")
+        val server = NeedlelyServer(config, Registries.load())
+        server.start()
+        Runtime.getRuntime().addShutdownHook(Thread(server::close))
+        mainLog.info("Done! ({} s)", "%.2f".format(Locale.ROOT, (System.nanoTime() - startedAt) / 1e9))
+        server.awaitClose()
+    } catch (e: Exception) {
+        mainLog.error("Failed to start", e)
+        exitProcess(1)
+    }
+}
+
+private fun printBanner(build: BuildInfo) {
+    mainLog.info("=== Needlely ===")
+    mainLog.info("Version: {} (build {})", build.version, build.buildNumber)
+    mainLog.info("Git: {}/{}, commit {}", build.branch, build.tag, build.commit)
+    mainLog.info("Built: {}", build.buildTime)
+    mainLog.info("Minecraft: {}, protocol {}", GAME_VERSION, NeedlelyServer.CODEC.protocolVersion)
 }

@@ -6,8 +6,11 @@ import org.cloudburstmc.protocol.bedrock.data.EncodingSettings
 import org.cloudburstmc.protocol.bedrock.data.definitions.ItemDefinition
 import org.cloudburstmc.protocol.common.SimpleDefinitionRegistry
 import ru.gamefriendsteam.network.SpawnPackets
-import ru.gamefriendsteam.config.ServerConfig
+import org.cloudburstmc.protocol.bedrock.data.Ability
+import org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag
 import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.test.assertEquals
 
 class PacketEncodingTest {
@@ -39,5 +42,20 @@ class PacketEncodingTest {
             listOf("JigsawStructureDataPacket", "VoxelShapesPacket", "StartGamePacket"),
             order.take(3),
         )
+    }
+
+    @Test
+    fun `player has gravity and collision`() {
+        val metadata = SpawnPackets.entityData().metadata
+        assertTrue(metadata.getFlag(EntityFlag.HAS_GRAVITY))
+        assertTrue(metadata.getFlag(EntityFlag.HAS_COLLISION))
+    }
+
+    @Test
+    fun `flying ability follows the flight state`() {
+        fun values(flying: Boolean) = SpawnPackets.abilities(flying).abilityLayers.single().abilityValues
+        assertTrue(Ability.FLYING in values(true))
+        assertFalse(Ability.FLYING in values(false))
+        assertTrue(Ability.VERTICAL_FLY_SPEED in values(false))
     }
 }

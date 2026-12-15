@@ -1,4 +1,4 @@
-package ru.gamefriendsteam.server
+package ru.gamefriendsteam
 
 import java.io.File
 import java.util.jar.Attributes
