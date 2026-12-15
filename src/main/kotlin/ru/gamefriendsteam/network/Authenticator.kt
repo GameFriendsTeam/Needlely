@@ -7,11 +7,6 @@ import org.cloudburstmc.protocol.bedrock.data.auth.TokenPayload
 import org.cloudburstmc.protocol.bedrock.util.EncryptionUtils
 import org.jose4j.json.JsonUtil
 import org.jose4j.jws.JsonWebSignature
-import java.security.PublicKey
-
-class LoginRejected(message: String) : Exception(message)
-
-class Identity(val name: String, val key: PublicKey?)
 
 object Authenticator {
     fun authenticate(payload: AuthPayload, clientJwt: String, onlineMode: Boolean): Identity =

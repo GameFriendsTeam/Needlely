@@ -12,7 +12,7 @@ import org.cloudburstmc.protocol.bedrock.netty.codec.compression.ZlibCompression
 import org.cloudburstmc.protocol.bedrock.netty.codec.packet.BedrockPacketCodec
 import org.cloudburstmc.protocol.bedrock.netty.codec.packet.BedrockPacketCodec_v3
 import org.cloudburstmc.protocol.common.util.Zlib
-import ru.gamefriendsteam.network.addNetherNetFraming
+import ru.gamefriendsteam.network.nethernet.addNetherNetFraming
 import java.io.File
 import java.net.InetSocketAddress
 import java.net.ServerSocket
