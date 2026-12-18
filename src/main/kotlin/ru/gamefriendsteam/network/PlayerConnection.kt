@@ -16,6 +16,7 @@ import org.cloudburstmc.protocol.common.SimpleDefinitionRegistry
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import ru.gamefriendsteam.NeedlelyServer
+import ru.gamefriendsteam.entity.Player
 import ru.gamefriendsteam.network.nethernet.NetherNetPeer
 import ru.gamefriendsteam.network.protocol.MovePlayerPacket
 import ru.gamefriendsteam.network.protocol.NetworkSettingsPacket
@@ -39,10 +40,15 @@ class PlayerConnection(
         server.config.maxViewDistance,
     )
 
+    private val player = Player(LocalPlayer.ID, server.level)
+
     private var state = ConnectionState.NEW
-    private var name = "?"
     private var joined = false
     private var spawned = false
+
+    init {
+        player.moveToEye(LocalPlayer.spawnPosition)
+    }
 
     override fun handle(packet: RequestNetworkSettingsPacket): PacketSignal {
         if (state != ConnectionState.NEW) return kick("Unexpected packet")
@@ -62,7 +68,7 @@ class PlayerConnection(
         if (state != ConnectionState.LOGIN) return kick("Unexpected packet")
         try {
             val identity = Authenticator.authenticate(packet.authPayload, packet.clientJwt, server.config.onlineMode)
-            name = identity.name
+            player.name = identity.name
 
             identity.key?.let { key ->
                 peer.identityMismatch(key)?.let { return kick("Login does not match the connection: $it") }
@@ -105,7 +111,7 @@ class PlayerConnection(
         helper.itemDefinitions = SimpleDefinitionRegistry.builder<ItemDefinition>()
             .addAll(server.registries.items.definitions)
             .build()
-        JoinSequence.packets(server.config, server.registries).forEach(session::send)
+        JoinSequence.packets(server.config, server.registries, player.gameMode).forEach(session::send)
     }
 
     override fun handle(packet: RequestChunkRadiusPacket): PacketSignal {
@@ -128,6 +134,7 @@ class PlayerConnection(
             session.send(UpdateAbilitiesPacket(flying = false))
         }
         val position = packet.position
+        player.moveToEye(position)
         if (position.y < FALL_LIMIT) {
             session.send(MovePlayerPacket.teleportToSpawn(packet.rotation, packet.tick))
             return PacketSignal.HANDLED
@@ -138,7 +145,7 @@ class PlayerConnection(
 
     override fun handle(packet: SetLocalPlayerAsInitializedPacket): PacketSignal {
         session.send(SetEntityDataPacket.localPlayer())
-        log.info("{} joined the server", name)
+        log.info("{} joined the server", player.name)
         return PacketSignal.HANDLED
     }
 
@@ -151,12 +158,12 @@ class PlayerConnection(
         if (joined) {
             joined = false
             server.players.remove()
-            log.info("{} disconnected: {}", name, reason)
+            log.info("{} disconnected: {}", player.name, reason)
         }
     }
 
     private fun kick(reason: String): PacketSignal {
-        log.info("Disconnecting {} ({}): {}", name, peer.address, reason)
+        log.info("Disconnecting {} ({}): {}", player.name, peer.address, reason)
         peer.disconnect(reason)
         return PacketSignal.HANDLED
     }
