@@ -34,7 +34,8 @@ class PlayerBlocks(
             when (action.action) {
                 PlayerActionType.START_BREAK -> breaking = position
                 PlayerActionType.ABORT_BREAK -> breaking = null
-                PlayerActionType.BLOCK_PREDICT_DESTROY -> breakAt(position)
+                PlayerActionType.BLOCK_PREDICT_DESTROY,
+                PlayerActionType.DIMENSION_CHANGE_REQUEST_OR_CREATIVE_DESTROY_BLOCK -> breakAt(position)
                 PlayerActionType.STOP_BREAK -> breakAt(breaking ?: position)
                 else -> Unit
             }

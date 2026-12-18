@@ -21,6 +21,8 @@ class UpdateAbilitiesPacket(private val entityId: Long, private val flying: Bool
             Ability.WALK_SPEED,
             Ability.FLY_SPEED,
             Ability.VERTICAL_FLY_SPEED,
+            Ability.MINE,
+            Ability.BUILD,
         )
 
         fun layer(flying: Boolean) = AbilityLayer().apply {

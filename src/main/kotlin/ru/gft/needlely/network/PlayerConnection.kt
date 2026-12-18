@@ -5,6 +5,7 @@ import org.cloudburstmc.protocol.bedrock.data.BuildPlatform
 import org.cloudburstmc.protocol.bedrock.data.PlayerAuthInputData
 import org.cloudburstmc.protocol.bedrock.data.inventory.transaction.InventoryTransactionType
 import org.cloudburstmc.protocol.bedrock.data.definitions.ItemDefinition
+import org.cloudburstmc.protocol.bedrock.data.inventory.transaction.ItemUseTransaction
 import org.cloudburstmc.protocol.bedrock.packet.BedrockPacket
 import org.cloudburstmc.protocol.bedrock.packet.BedrockPacketHandler
 import org.cloudburstmc.protocol.bedrock.packet.InventoryTransactionPacket
@@ -170,9 +171,12 @@ class PlayerConnection(
         }
         if (PlayerAuthInputData.PERFORM_ITEM_INTERACTION in packet.inputData) {
             packet.itemUseTransaction?.let {
-                blocks.handleItemUse(it.actionType, it.blockPosition, it.blockFace, it.hotbarSlot)
+                if (it.triggerType == ItemUseTransaction.TriggerType.PLAYER_INPUT) {
+                    blocks.handleItemUse(it.actionType, it.blockPosition, it.blockFace, it.hotbarSlot)
+                }
             }
         }
+
         if (position.y < FALL_LIMIT) {
             session.send(MovePlayerPacket.teleportToSpawn(player.id, packet.rotation, packet.tick))
             return PacketSignal.HANDLED
@@ -188,7 +192,9 @@ class PlayerConnection(
     }
 
     override fun handle(packet: InventoryTransactionPacket): PacketSignal {
-        if (spawned && packet.transactionType == InventoryTransactionType.ITEM_USE) blocks.handleItemUse(packet)
+        if (spawned && packet.transactionType == InventoryTransactionType.ITEM_USE && packet.triggerType == ItemUseTransaction.TriggerType.PLAYER_INPUT) {
+            blocks.handleItemUse(packet)
+        }
         return PacketSignal.HANDLED
     }
 
