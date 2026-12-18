@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "ru.gft.needlely"
-version = "0.0.1-ALPHA"
+version = "0.0.2-ALPHA"
 
 fun gitCommand(vararg args: String): String {
     return providers.exec {
