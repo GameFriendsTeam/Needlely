@@ -2,6 +2,7 @@ package ru.gamefriendsteam.entity
 
 import org.cloudburstmc.math.vector.Vector3f
 import org.cloudburstmc.math.vector.Vector3i
+import org.cloudburstmc.protocol.bedrock.data.skin.SerializedSkin
 import ru.gamefriendsteam.blocks.Blocks
 import ru.gamefriendsteam.inventory.PlayerInventory
 import ru.gamefriendsteam.level.Level
@@ -19,6 +20,7 @@ class Player(
     var name = "?"
     var uuid: UUID = UUID(0, 0)
     var xuid = ""
+    var skin: SerializedSkin = Skins.default()
 
     override val width = WIDTH
     override val height = HEIGHT

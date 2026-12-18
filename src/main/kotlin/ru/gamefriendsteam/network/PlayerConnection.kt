@@ -21,6 +21,7 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import ru.gamefriendsteam.NeedlelyServer
 import ru.gamefriendsteam.entity.Player
+import ru.gamefriendsteam.entity.Skins
 import ru.gamefriendsteam.inventory.PlayerInventory
 import ru.gamefriendsteam.network.nethernet.NetherNetPeer
 import ru.gamefriendsteam.network.protocol.MovePlayerPacket
@@ -84,6 +85,7 @@ class PlayerConnection(
             player.name = identity.name
             player.uuid = identity.uuid
             player.xuid = identity.xuid
+            player.skin = Skins.fromClientData(identity.clientData)
 
             identity.key?.let { key ->
                 peer.identityMismatch(key)?.let { return kick("Login does not match the connection: $it") }
