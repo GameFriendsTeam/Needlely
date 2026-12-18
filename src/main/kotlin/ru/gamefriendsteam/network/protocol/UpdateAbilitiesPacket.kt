@@ -11,26 +11,26 @@ class UpdateAbilitiesPacket(private val entityId: Long, private val flying: Bool
         packet.uniqueEntityId = entityId
         packet.playerPermission = PlayerPermission.MEMBER
         packet.commandPermission = CommandPermission.ANY
-        packet.abilityLayers.add(
-            AbilityLayer().apply {
-                layerType = AbilityLayer.Type.BASE
-                abilitiesSet.addAll(Ability.entries)
-                abilityValues.addAll(GRANTED)
-                if (flying) abilityValues.add(Ability.FLYING)
-                flySpeed = 0.05f
-                verticalFlySpeed = 1f
-                walkSpeed = 0.1f
-            },
-        )
+        packet.abilityLayers.add(layer(flying))
     }
 
-    private companion object {
-        val GRANTED = listOf(
+    companion object {
+        private val GRANTED = listOf(
             Ability.MAY_FLY,
             Ability.INVULNERABLE,
             Ability.WALK_SPEED,
             Ability.FLY_SPEED,
             Ability.VERTICAL_FLY_SPEED,
         )
+
+        fun layer(flying: Boolean) = AbilityLayer().apply {
+            layerType = AbilityLayer.Type.BASE
+            abilitiesSet.addAll(Ability.entries)
+            abilityValues.addAll(GRANTED)
+            if (flying) abilityValues.add(Ability.FLYING)
+            flySpeed = 0.05f
+            verticalFlySpeed = 1f
+            walkSpeed = 0.1f
+        }
     }
 }

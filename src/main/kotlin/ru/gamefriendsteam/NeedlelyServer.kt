@@ -7,6 +7,7 @@ import ru.gamefriendsteam.level.Level
 import ru.gamefriendsteam.level.generator.PlatformGenerator
 import ru.gamefriendsteam.network.ItemDataMapper
 import ru.gamefriendsteam.network.PlayerConnection
+import ru.gamefriendsteam.network.PlayerVisibility
 import ru.gamefriendsteam.network.nethernet.NetherNetServer
 import ru.gamefriendsteam.registry.Registries
 import java.io.File
@@ -24,6 +25,7 @@ class NeedlelyServer(val config: ServerConfig, val registries: Registries) : Aut
     val codec: BedrockCodec = CODEC
     val level = Level(PlatformGenerator(), registries.blocks)
     val players = PlayerList(config.maxPlayers)
+    val visibility = PlayerVisibility(players)
     val itemData = ItemDataMapper(registries.items, registries.blocks)
 
     private val network = NetherNetServer(config, players, codec.protocolVersion) { session ->

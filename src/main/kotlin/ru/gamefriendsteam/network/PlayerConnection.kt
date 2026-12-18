@@ -1,6 +1,7 @@
 package ru.gamefriendsteam.network
 
 import org.cloudburstmc.protocol.bedrock.BedrockServerSession
+import org.cloudburstmc.protocol.bedrock.data.BuildPlatform
 import org.cloudburstmc.protocol.bedrock.data.PlayerAuthInputData
 import org.cloudburstmc.protocol.bedrock.data.inventory.transaction.InventoryTransactionType
 import org.cloudburstmc.protocol.bedrock.data.definitions.ItemDefinition
@@ -25,6 +26,7 @@ import ru.gamefriendsteam.entity.Skins
 import ru.gamefriendsteam.inventory.PlayerInventory
 import ru.gamefriendsteam.network.nethernet.NetherNetPeer
 import ru.gamefriendsteam.network.protocol.MovePlayerPacket
+import ru.gamefriendsteam.network.protocol.Packet
 import ru.gamefriendsteam.network.protocol.NetworkSettingsPacket
 import ru.gamefriendsteam.network.protocol.PlayStatusPacket
 import ru.gamefriendsteam.network.protocol.ResourcePackStackPacket
@@ -37,7 +39,7 @@ import ru.gamefriendsteam.network.protocol.sendImmediately
 class PlayerConnection(
     private val server: NeedlelyServer,
     private val session: BedrockServerSession,
-) : BedrockPacketHandler {
+): BedrockPacketHandler, PlayerSession {
     private val peer = NetherNetPeer(session)
     private val chunks = PlayerChunks(
         session,
@@ -46,7 +48,7 @@ class PlayerConnection(
         server.config.maxViewDistance,
     )
 
-    private val player = Player(
+    override val player = Player(
         server.players.nextEntityId(),
         server.level,
         server.registries.blocks,
@@ -58,7 +60,10 @@ class PlayerConnection(
 
     private var state = ConnectionState.NEW
     private var joined = false
+    private var visible = false
     private var spawned = false
+
+    override fun send(packet: Packet) = session.send(packet)
 
     init {
         player.moveToEye(SpawnPoint.eyePosition)
@@ -86,6 +91,8 @@ class PlayerConnection(
             player.uuid = identity.uuid
             player.xuid = identity.xuid
             player.skin = Skins.fromClientData(identity.clientData)
+            player.buildPlatform = BuildPlatform.from((identity.clientData["DeviceOS"] as? Number)?.toInt() ?: -1)
+            player.deviceId = identity.clientData["DeviceId"] as? String ?: ""
 
             identity.key?.let { key ->
                 peer.identityMismatch(key)?.let { return kick("Login does not match the connection: $it") }
@@ -146,16 +153,18 @@ class PlayerConnection(
     override fun handle(packet: PlayerAuthInputPacket): PacketSignal {
         if (!spawned) return PacketSignal.HANDLED
         if (PlayerAuthInputData.START_FLYING in packet.inputData) {
+            player.isFlying = true
             session.send(UpdateAbilitiesPacket(player.id, flying = true))
         }
         if (PlayerAuthInputData.STOP_FLYING in packet.inputData) {
+            player.isFlying = false
             session.send(UpdateAbilitiesPacket(player.id, flying = false))
         }
         if (PlayerAuthInputData.PERFORM_ITEM_STACK_REQUEST in packet.inputData) {
             packet.itemStackRequest?.let { inventory.reject(listOf(it.requestId)) }
         }
         val position = packet.position
-        player.moveToEye(position)
+        val moved = player.updateLocation(position, packet.rotation)
         if (PlayerAuthInputData.PERFORM_BLOCK_ACTIONS in packet.inputData) {
             blocks.handleActions(packet.playerActions)
         }
@@ -169,6 +178,7 @@ class PlayerConnection(
             return PacketSignal.HANDLED
         }
         chunks.moveTo(position.x, position.z)
+        if (moved && visible) server.visibility.move(this, packet.tick)
         return PacketSignal.HANDLED
     }
 
@@ -190,6 +200,8 @@ class PlayerConnection(
     override fun handle(packet: SetLocalPlayerAsInitializedPacket): PacketSignal {
         session.send(SetEntityDataPacket.forPlayer(player.id))
         inventory.sendAll()
+        visible = true
+        server.visibility.show(this)
         log.info("{} joined the server", player.name)
         return PacketSignal.HANDLED
     }
@@ -200,6 +212,7 @@ class PlayerConnection(
     }
 
     override fun onDisconnect(reason: CharSequence) {
+        if (visible) server.visibility.hide(this)
         if (spawned) blocks.unregister()
         if (joined) {
             joined = false
