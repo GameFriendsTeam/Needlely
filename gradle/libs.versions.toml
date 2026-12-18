@@ -1,6 +1,7 @@
 [versions]
 kotlin = "2.4.21"
 shadow = "9.6.1"
+netty = "4.2.22.Final"
 cloudburst-protocol = "3.0.0.Beta15-SNAPSHOT"
 cloudburst-nethernet = "2.0.0.CR6-SNAPSHOT"
 libdatachannel = "0.24.6.0-20261211.180842-17"
@@ -19,6 +20,7 @@ log4j = "2.26.1"
 night-config = "3.9.0"
 
 [libraries]
+netty-bom = { module = "io.netty:netty-bom", version.ref = "netty" }
 cloudburst-protocol = { module = "org.cloudburstmc.protocol:bedrock-connection", version.ref = "cloudburst-protocol" }
 cloudburst-nethernet = { module = "org.cloudburstmc.netty:netty-transport-nethernet", version.ref = "cloudburst-nethernet" }
 libdatachannel = { module = "dev.opencollab:libdatachannel-java-arch-detect", version.ref = "libdatachannel" }

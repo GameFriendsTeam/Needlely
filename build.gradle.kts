@@ -8,7 +8,7 @@ plugins {
     alias(libs.plugins.shadow)
 }
 
-group = "ru.gamefriendsteam"
+group = "ru.gft.needlely"
 version = "0.0.1-ALPHA"
 
 fun gitCommand(vararg args: String): String {
@@ -27,6 +27,7 @@ val buildNumber = System.getenv("BUILD_NUMBER")
     ?: "0"
 
 dependencies {
+    implementation(platform(libs.netty.bom))
     implementation(libs.cloudburst.protocol)
     implementation(libs.cloudburst.nethernet)
     runtimeOnly(libs.libdatachannel)
@@ -53,7 +54,7 @@ kotlin {
 }
 
 application {
-    mainClass.set("ru.gamefriendsteam.NeedlelyServerKt")
+    mainClass.set("ru.gft.needlely.NeedlelyKt")
     applicationDefaultJvmArgs = listOf(
         "--enable-native-access=ALL-UNNAMED",
         "--sun-misc-unsafe-memory-access=allow"
@@ -87,8 +88,19 @@ tasks.named<JavaExec>("run") {
 
 tasks.shadowJar {
     archiveClassifier.set("")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
     mergeServiceFiles()
     transform<Log4j2PluginsCacheFileTransformer>()
+
+    filesMatching(
+        listOf(
+            "META-INF/services/**",
+            "META-INF/org/apache/logging/log4j/core/config/plugins/Log4j2Plugins.dat"
+        )
+    ) {
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    }
 
     exclude(
         "macos-x86_64/**",
