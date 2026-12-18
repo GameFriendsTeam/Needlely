@@ -5,7 +5,9 @@ import org.cloudburstmc.protocol.bedrock.data.PlayerAuthInputData
 import org.cloudburstmc.protocol.bedrock.data.definitions.ItemDefinition
 import org.cloudburstmc.protocol.bedrock.packet.BedrockPacket
 import org.cloudburstmc.protocol.bedrock.packet.BedrockPacketHandler
+import org.cloudburstmc.protocol.bedrock.packet.ItemStackRequestPacket
 import org.cloudburstmc.protocol.bedrock.packet.LoginPacket
+import org.cloudburstmc.protocol.bedrock.packet.MobEquipmentPacket
 import org.cloudburstmc.protocol.bedrock.packet.PlayerAuthInputPacket
 import org.cloudburstmc.protocol.bedrock.packet.RequestChunkRadiusPacket
 import org.cloudburstmc.protocol.bedrock.packet.RequestNetworkSettingsPacket
@@ -17,6 +19,7 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import ru.gamefriendsteam.NeedlelyServer
 import ru.gamefriendsteam.entity.Player
+import ru.gamefriendsteam.inventory.PlayerInventory
 import ru.gamefriendsteam.network.nethernet.NetherNetPeer
 import ru.gamefriendsteam.network.protocol.MovePlayerPacket
 import ru.gamefriendsteam.network.protocol.NetworkSettingsPacket
@@ -40,7 +43,8 @@ class PlayerConnection(
         server.config.maxViewDistance,
     )
 
-    private val player = Player(LocalPlayer.ID, server.level)
+    private val player = Player(LocalPlayer.ID, server.level, PlayerInventory.starter(server.registries.blocks))
+    private val inventory = PlayerInventorySync(session, player.inventory, server.itemData)
 
     private var state = ConnectionState.NEW
     private var joined = false
@@ -133,6 +137,9 @@ class PlayerConnection(
         if (PlayerAuthInputData.STOP_FLYING in packet.inputData) {
             session.send(UpdateAbilitiesPacket(flying = false))
         }
+        if (PlayerAuthInputData.PERFORM_ITEM_STACK_REQUEST in packet.inputData) {
+            packet.itemStackRequest?.let { inventory.reject(listOf(it.requestId)) }
+        }
         val position = packet.position
         player.moveToEye(position)
         if (position.y < FALL_LIMIT) {
@@ -143,8 +150,19 @@ class PlayerConnection(
         return PacketSignal.HANDLED
     }
 
+    override fun handle(packet: MobEquipmentPacket): PacketSignal {
+        if (spawned) inventory.select(packet.hotbarSlot)
+        return PacketSignal.HANDLED
+    }
+
+    override fun handle(packet: ItemStackRequestPacket): PacketSignal {
+        inventory.reject(packet.requests.map { it.requestId })
+        return PacketSignal.HANDLED
+    }
+
     override fun handle(packet: SetLocalPlayerAsInitializedPacket): PacketSignal {
         session.send(SetEntityDataPacket.localPlayer())
+        inventory.sendAll()
         log.info("{} joined the server", player.name)
         return PacketSignal.HANDLED
     }

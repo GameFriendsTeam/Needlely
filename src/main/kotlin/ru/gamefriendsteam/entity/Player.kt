@@ -1,11 +1,13 @@
 package ru.gamefriendsteam.entity
 
 import org.cloudburstmc.math.vector.Vector3f
+import ru.gamefriendsteam.inventory.PlayerInventory
 import ru.gamefriendsteam.level.Level
 
 class Player(
     override val id: Long,
     override val level: Level,
+    val inventory: PlayerInventory,
     var gameMode: GameMode = GameMode.CREATIVE,
 ) : Entity {
     var name = "?"

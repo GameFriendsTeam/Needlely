@@ -5,6 +5,7 @@ import org.cloudburstmc.protocol.bedrock.codec.v2225.Bedrock_v2225
 import org.slf4j.LoggerFactory
 import ru.gamefriendsteam.level.Level
 import ru.gamefriendsteam.level.generator.PlatformGenerator
+import ru.gamefriendsteam.network.ItemDataMapper
 import ru.gamefriendsteam.network.PlayerConnection
 import ru.gamefriendsteam.network.nethernet.NetherNetServer
 import ru.gamefriendsteam.registry.Registries
@@ -23,6 +24,7 @@ class NeedlelyServer(val config: ServerConfig, val registries: Registries) : Aut
     val codec: BedrockCodec = CODEC
     val level = Level(PlatformGenerator(), registries.blocks)
     val players = PlayerList(config.maxPlayers)
+    val itemData = ItemDataMapper(registries.items, registries.blocks)
 
     private val network = NetherNetServer(config, players, codec.protocolVersion) { session ->
         session.packetHandler = PlayerConnection(this, session)

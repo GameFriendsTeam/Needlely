@@ -5,6 +5,7 @@ import org.cloudburstmc.protocol.bedrock.data.GameType
 import ru.gamefriendsteam.entity.Entity
 import ru.gamefriendsteam.entity.GameMode
 import ru.gamefriendsteam.entity.Player
+import ru.gamefriendsteam.inventory.PlayerInventory
 import ru.gamefriendsteam.level.Level
 import ru.gamefriendsteam.level.generator.PlatformGenerator
 import ru.gamefriendsteam.network.LocalPlayer
@@ -16,7 +17,7 @@ import kotlin.test.assertTrue
 
 class PlayerTest {
     private val level = Level(PlatformGenerator(), TestData.registries.blocks)
-    private val player = Player(LocalPlayer.ID, level).also { it.moveToEye(LocalPlayer.spawnPosition) }
+    private val player = Player(LocalPlayer.ID, level, PlayerInventory()).also { it.moveToEye(LocalPlayer.spawnPosition) }
 
     @Test
     fun `a player is an entity with a body`() {
