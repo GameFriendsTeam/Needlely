@@ -22,6 +22,11 @@ class PlayerInventory : Inventory {
 
     override fun contents(): List<ItemStack?> = slots.toList()
 
+    fun consumeHeld() {
+        val stack = heldItem ?: return
+        slots[heldSlot] = if (stack.count > 1) stack.copy(count = stack.count - 1, networkId = nextNetworkId++) else null
+    }
+
     fun select(slot: Int): Boolean {
         if (slot !in 0 until HOTBAR_SIZE) return false
         heldSlot = slot

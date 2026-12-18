@@ -2,9 +2,11 @@ package ru.gamefriendsteam.network
 
 import org.cloudburstmc.protocol.bedrock.BedrockServerSession
 import org.cloudburstmc.protocol.bedrock.data.PlayerAuthInputData
+import org.cloudburstmc.protocol.bedrock.data.inventory.transaction.InventoryTransactionType
 import org.cloudburstmc.protocol.bedrock.data.definitions.ItemDefinition
 import org.cloudburstmc.protocol.bedrock.packet.BedrockPacket
 import org.cloudburstmc.protocol.bedrock.packet.BedrockPacketHandler
+import org.cloudburstmc.protocol.bedrock.packet.InventoryTransactionPacket
 import org.cloudburstmc.protocol.bedrock.packet.ItemStackRequestPacket
 import org.cloudburstmc.protocol.bedrock.packet.LoginPacket
 import org.cloudburstmc.protocol.bedrock.packet.MobEquipmentPacket
@@ -43,8 +45,15 @@ class PlayerConnection(
         server.config.maxViewDistance,
     )
 
-    private val player = Player(LocalPlayer.ID, server.level, PlayerInventory.starter(server.registries.blocks))
+    private val player = Player(
+        LocalPlayer.ID,
+        server.level,
+        server.registries.blocks,
+        PlayerInventory.starter(server.registries.blocks),
+    )
     private val inventory = PlayerInventorySync(session, player.inventory, server.itemData)
+
+    private val blocks = PlayerBlocks(session, server.level, chunks, player, inventory)
 
     private var state = ConnectionState.NEW
     private var joined = false
@@ -124,6 +133,7 @@ class PlayerConnection(
         chunks.sendAroundCenter()
         if (!spawned) {
             spawned = true
+            blocks.register()
             session.send(PlayStatusPacket.playerSpawn())
         }
         return PacketSignal.HANDLED
@@ -142,6 +152,14 @@ class PlayerConnection(
         }
         val position = packet.position
         player.moveToEye(position)
+        if (PlayerAuthInputData.PERFORM_BLOCK_ACTIONS in packet.inputData) {
+            blocks.handleActions(packet.playerActions)
+        }
+        if (PlayerAuthInputData.PERFORM_ITEM_INTERACTION in packet.inputData) {
+            packet.itemUseTransaction?.let {
+                blocks.handleItemUse(it.actionType, it.blockPosition, it.blockFace, it.hotbarSlot)
+            }
+        }
         if (position.y < FALL_LIMIT) {
             session.send(MovePlayerPacket.teleportToSpawn(packet.rotation, packet.tick))
             return PacketSignal.HANDLED
@@ -152,6 +170,11 @@ class PlayerConnection(
 
     override fun handle(packet: MobEquipmentPacket): PacketSignal {
         if (spawned) inventory.select(packet.hotbarSlot)
+        return PacketSignal.HANDLED
+    }
+
+    override fun handle(packet: InventoryTransactionPacket): PacketSignal {
+        if (spawned && packet.transactionType == InventoryTransactionType.ITEM_USE) blocks.handleItemUse(packet)
         return PacketSignal.HANDLED
     }
 
@@ -173,6 +196,7 @@ class PlayerConnection(
     }
 
     override fun onDisconnect(reason: CharSequence) {
+        if (spawned) blocks.unregister()
         if (joined) {
             joined = false
             server.players.remove()
