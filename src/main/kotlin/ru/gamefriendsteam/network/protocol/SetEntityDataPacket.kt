@@ -1,7 +1,6 @@
 package ru.gamefriendsteam.network.protocol
 
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityFlag
-import ru.gamefriendsteam.network.LocalPlayer
 import org.cloudburstmc.protocol.bedrock.packet.SetEntityDataPacket as BedrockSetEntityDataPacket
 
 class SetEntityDataPacket(
@@ -14,8 +13,8 @@ class SetEntityDataPacket(
     }
 
     companion object {
-        fun localPlayer() = SetEntityDataPacket(
-            LocalPlayer.ID,
+        fun forPlayer(entityId: Long) = SetEntityDataPacket(
+            entityId,
             mapOf(
                 EntityFlag.HAS_GRAVITY to true,
                 EntityFlag.HAS_COLLISION to true,

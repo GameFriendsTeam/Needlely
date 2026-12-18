@@ -1,7 +1,6 @@
 package ru.gamefriendsteam.network.protocol
 
 import org.cloudburstmc.protocol.bedrock.data.AttributeData
-import ru.gamefriendsteam.network.LocalPlayer
 import org.cloudburstmc.protocol.bedrock.packet.UpdateAttributesPacket as BedrockUpdateAttributesPacket
 
 class UpdateAttributesPacket(
@@ -14,8 +13,8 @@ class UpdateAttributesPacket(
     }
 
     companion object {
-        fun localPlayer() = UpdateAttributesPacket(
-            LocalPlayer.ID,
+        fun forPlayer(entityId: Long) = UpdateAttributesPacket(
+            entityId,
             listOf(
                 AttributeData("minecraft:health", 0f, 20f, 20f, 20f),
                 AttributeData("minecraft:movement", 0f, Float.MAX_VALUE, 0.1f, 0.1f),

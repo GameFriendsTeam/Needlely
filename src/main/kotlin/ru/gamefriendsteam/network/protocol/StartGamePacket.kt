@@ -8,25 +8,25 @@ import org.cloudburstmc.nbt.NbtMap
 import org.cloudburstmc.protocol.bedrock.data.*
 import org.cloudburstmc.protocol.common.util.OptionalBoolean
 import ru.gamefriendsteam.ServerConfig
-import ru.gamefriendsteam.entity.GameMode
+import ru.gamefriendsteam.entity.Player
 import ru.gamefriendsteam.level.generator.PlatformGenerator
-import ru.gamefriendsteam.network.LocalPlayer
+import ru.gamefriendsteam.network.SpawnPoint
 import java.util.UUID
 import org.cloudburstmc.protocol.bedrock.packet.StartGamePacket as BedrockStartGamePacket
 
-class StartGamePacket(private val config: ServerConfig, private val gameMode: GameMode) : Packet {
+class StartGamePacket(private val config: ServerConfig, private val player: Player) : Packet {
     override fun toBedrock() = BedrockStartGamePacket().apply {
-        uniqueEntityId = LocalPlayer.ID
-        runtimeEntityId = LocalPlayer.ID
-        playerGameType = gameMode.bedrockType
-        playerPosition = LocalPlayer.spawnPosition
+        uniqueEntityId = player.id
+        runtimeEntityId = player.id
+        playerGameType = player.gameMode.bedrockType
+        playerPosition = SpawnPoint.eyePosition
         rotation = Vector2f.ZERO
         seed = 0
         spawnBiomeType = SpawnBiomeType.DEFAULT
         customBiomeName = ""
         dimensionId = 0
         generatorId = 2
-        levelGameType = gameMode.bedrockType
+        levelGameType = player.gameMode.bedrockType
         difficulty = 0
         defaultSpawn = Vector3i.from(0, PlatformGenerator.PLATFORM_Y + 1, 0)
         isAchievementsDisabled = true

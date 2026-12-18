@@ -7,6 +7,7 @@ import ru.gamefriendsteam.inventory.PlayerInventory
 import ru.gamefriendsteam.level.Level
 import ru.gamefriendsteam.math.BlockFace
 import ru.gamefriendsteam.registry.BlockRegistry
+import java.util.UUID
 
 class Player(
     override val id: Long,
@@ -16,6 +17,8 @@ class Player(
     var gameMode: GameMode = GameMode.CREATIVE,
 ) : Entity {
     var name = "?"
+    var uuid: UUID = UUID(0, 0)
+    var xuid = ""
 
     override val width = WIDTH
     override val height = HEIGHT

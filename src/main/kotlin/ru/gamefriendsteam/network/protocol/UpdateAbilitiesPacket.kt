@@ -4,12 +4,11 @@ import org.cloudburstmc.protocol.bedrock.data.Ability
 import org.cloudburstmc.protocol.bedrock.data.AbilityLayer
 import org.cloudburstmc.protocol.bedrock.data.PlayerPermission
 import org.cloudburstmc.protocol.bedrock.data.command.CommandPermission
-import ru.gamefriendsteam.network.LocalPlayer
 import org.cloudburstmc.protocol.bedrock.packet.UpdateAbilitiesPacket as BedrockUpdateAbilitiesPacket
 
-class UpdateAbilitiesPacket(private val flying: Boolean) : Packet {
+class UpdateAbilitiesPacket(private val entityId: Long, private val flying: Boolean) : Packet {
     override fun toBedrock() = BedrockUpdateAbilitiesPacket().also { packet ->
-        packet.uniqueEntityId = LocalPlayer.ID
+        packet.uniqueEntityId = entityId
         packet.playerPermission = PlayerPermission.MEMBER
         packet.commandPermission = CommandPermission.ANY
         packet.abilityLayers.add(

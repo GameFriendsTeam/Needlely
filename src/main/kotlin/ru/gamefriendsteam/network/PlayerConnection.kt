@@ -46,7 +46,7 @@ class PlayerConnection(
     )
 
     private val player = Player(
-        LocalPlayer.ID,
+        server.players.nextEntityId(),
         server.level,
         server.registries.blocks,
         PlayerInventory.starter(server.registries.blocks),
@@ -60,7 +60,7 @@ class PlayerConnection(
     private var spawned = false
 
     init {
-        player.moveToEye(LocalPlayer.spawnPosition)
+        player.moveToEye(SpawnPoint.eyePosition)
     }
 
     override fun handle(packet: RequestNetworkSettingsPacket): PacketSignal {
@@ -82,6 +82,8 @@ class PlayerConnection(
         try {
             val identity = Authenticator.authenticate(packet.authPayload, packet.clientJwt, server.config.onlineMode)
             player.name = identity.name
+            player.uuid = identity.uuid
+            player.xuid = identity.xuid
 
             identity.key?.let { key ->
                 peer.identityMismatch(key)?.let { return kick("Login does not match the connection: $it") }
@@ -124,7 +126,7 @@ class PlayerConnection(
         helper.itemDefinitions = SimpleDefinitionRegistry.builder<ItemDefinition>()
             .addAll(server.registries.items.definitions)
             .build()
-        JoinSequence.packets(server.config, server.registries, player.gameMode).forEach(session::send)
+        JoinSequence.packets(server.config, server.registries, player).forEach(session::send)
     }
 
     override fun handle(packet: RequestChunkRadiusPacket): PacketSignal {
@@ -142,10 +144,10 @@ class PlayerConnection(
     override fun handle(packet: PlayerAuthInputPacket): PacketSignal {
         if (!spawned) return PacketSignal.HANDLED
         if (PlayerAuthInputData.START_FLYING in packet.inputData) {
-            session.send(UpdateAbilitiesPacket(flying = true))
+            session.send(UpdateAbilitiesPacket(player.id, flying = true))
         }
         if (PlayerAuthInputData.STOP_FLYING in packet.inputData) {
-            session.send(UpdateAbilitiesPacket(flying = false))
+            session.send(UpdateAbilitiesPacket(player.id, flying = false))
         }
         if (PlayerAuthInputData.PERFORM_ITEM_STACK_REQUEST in packet.inputData) {
             packet.itemStackRequest?.let { inventory.reject(listOf(it.requestId)) }
@@ -161,7 +163,7 @@ class PlayerConnection(
             }
         }
         if (position.y < FALL_LIMIT) {
-            session.send(MovePlayerPacket.teleportToSpawn(packet.rotation, packet.tick))
+            session.send(MovePlayerPacket.teleportToSpawn(player.id, packet.rotation, packet.tick))
             return PacketSignal.HANDLED
         }
         chunks.moveTo(position.x, position.z)
@@ -184,7 +186,7 @@ class PlayerConnection(
     }
 
     override fun handle(packet: SetLocalPlayerAsInitializedPacket): PacketSignal {
-        session.send(SetEntityDataPacket.localPlayer())
+        session.send(SetEntityDataPacket.forPlayer(player.id))
         inventory.sendAll()
         log.info("{} joined the server", player.name)
         return PacketSignal.HANDLED
