@@ -1,22 +1,25 @@
 package ru.gamefriendsteam.network
 
 import org.cloudburstmc.protocol.bedrock.BedrockServerSession
-import ru.gamefriendsteam.level.generator.PlatformGenerator
+import ru.gamefriendsteam.level.Level
 import ru.gamefriendsteam.network.protocol.ChunkRadiusUpdatedPacket
 import ru.gamefriendsteam.network.protocol.LevelChunkPacket
 import ru.gamefriendsteam.network.protocol.NetworkChunkPublisherUpdatePacket
 import ru.gamefriendsteam.network.protocol.send
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.floor
 
 class PlayerChunks(
     private val session: BedrockServerSession,
-    private val generator: PlatformGenerator,
+    private val level: Level,
     private val biomeId: Int,
     private val maxViewDistance: Int,
 ) {
     private var viewDistance = 0
     private var center: Pair<Int, Int> = 0 to 0
-    private val sent = HashSet<Pair<Int, Int>>()
+    private val sent = ConcurrentHashMap.newKeySet<Pair<Int, Int>>()
+
+    fun isLoaded(chunkX: Int, chunkZ: Int): Boolean = (chunkX to chunkZ) in sent
 
     fun setViewDistance(requested: Int) {
         viewDistance = requested.coerceIn(1, maxViewDistance)
@@ -46,6 +49,6 @@ class PlayerChunks(
     }
 
     private fun sendChunk(x: Int, z: Int) {
-        session.send(LevelChunkPacket(generator.generate(x, z), biomeId))
+        session.send(LevelChunkPacket(level.chunk(x, z), biomeId))
     }
 }

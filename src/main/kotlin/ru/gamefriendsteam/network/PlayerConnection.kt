@@ -34,7 +34,7 @@ class PlayerConnection(
     private val peer = NetherNetPeer(session)
     private val chunks = PlayerChunks(
         session,
-        server.generator,
+        server.level,
         server.registries.biomes.id("plains"),
         server.config.maxViewDistance,
     )

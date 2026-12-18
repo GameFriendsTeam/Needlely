@@ -3,8 +3,8 @@ package ru.gamefriendsteam.level.generator
 import ru.gamefriendsteam.blocks.Blocks
 import ru.gamefriendsteam.level.Chunk
 
-class PlatformGenerator {
-    fun generate(chunkX: Int, chunkZ: Int): Chunk {
+class PlatformGenerator : Generator {
+    override fun generate(chunkX: Int, chunkZ: Int): Chunk {
         val chunk = Chunk(chunkX, chunkZ, Blocks.AIR.networkId)
         for (x in 0..15) {
             for (z in 0..15) {

@@ -34,8 +34,9 @@ class WorldTest {
     @Test
     fun `serialized chunk can be read back`() {
         val chunk = world.generate(-1, -1)
-        assertEquals(5, chunk.sectionsToSend)
-        val read = readBlocks(chunk.serialize(1), chunk.sectionsToSend, air)
+        val serialized = chunk.serialize(1)
+        assertEquals(5, serialized.subChunkCount)
+        val read = readBlocks(serialized.data, serialized.subChunkCount, air)
         assertEquals(100, read.size)
         assertTrue(read.all { (pos, id) -> pos.first >= 6 && pos.second == 0 && pos.third >= 6 && id == grass })
     }
@@ -43,8 +44,9 @@ class WorldTest {
     @Test
     fun `chunk outside the platform is empty`() {
         val chunk = world.generate(5, 5)
-        assertEquals(0, chunk.sectionsToSend)
-        assertTrue(readBlocks(chunk.serialize(1), 0, air).isEmpty())
+        val serialized = chunk.serialize(1)
+        assertEquals(0, serialized.subChunkCount)
+        assertTrue(readBlocks(serialized.data, 0, air).isEmpty())
     }
 
     @Test

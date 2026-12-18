@@ -3,6 +3,7 @@ package ru.gamefriendsteam
 import org.cloudburstmc.protocol.bedrock.codec.BedrockCodec
 import org.cloudburstmc.protocol.bedrock.codec.v2225.Bedrock_v2225
 import org.slf4j.LoggerFactory
+import ru.gamefriendsteam.level.Level
 import ru.gamefriendsteam.level.generator.PlatformGenerator
 import ru.gamefriendsteam.network.PlayerConnection
 import ru.gamefriendsteam.network.nethernet.NetherNetServer
@@ -20,7 +21,7 @@ class NeedlelyServer(val config: ServerConfig, val registries: Registries) : Aut
     private val log = LoggerFactory.getLogger(NeedlelyServer::class.java)
 
     val codec: BedrockCodec = CODEC
-    val generator = PlatformGenerator()
+    val level = Level(PlatformGenerator(), registries.blocks)
     val players = PlayerList(config.maxPlayers)
 
     private val network = NetherNetServer(config, players, codec.protocolVersion) { session ->

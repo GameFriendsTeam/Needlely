@@ -55,7 +55,7 @@ class ProtocolPacketTest {
         val packet = LevelChunkPacket(chunk, biomeId = 1).toBedrock()
         assertEquals(-1, packet.chunkX)
         assertEquals(-1, packet.chunkZ)
-        assertEquals(chunk.sectionsToSend, packet.subChunksLength)
+        assertEquals(5, packet.subChunksLength)
         val blocks = readBlocks(packet.data.duplicate(), packet.subChunksLength, Blocks.AIR.networkId)
         assertEquals(100, blocks.size)
     }
