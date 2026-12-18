@@ -17,7 +17,6 @@ gson = "2.15.0"
 slf4j = "2.0.17"
 log4j = "2.26.1"
 night-config = "3.9.0"
-junit = "5.13.4"
 
 [libraries]
 cloudburst-protocol = { module = "org.cloudburstmc.protocol:bedrock-connection", version.ref = "cloudburst-protocol" }
@@ -39,8 +38,6 @@ slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 log4j-slf4j2 = { module = "org.apache.logging.log4j:log4j-slf4j2-impl", version.ref = "log4j" }
 log4j-core = { module = "org.apache.logging.log4j:log4j-core", version.ref = "log4j" }
 night-config-toml = { module = "com.electronwill.night-config:toml", version.ref = "night-config" }
-junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
-junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 
 [bundles]
 adventure = ["adventure-api", "adventure-minimessage", "adventure-legacy"]

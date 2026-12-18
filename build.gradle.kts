@@ -42,10 +42,6 @@ dependencies {
     implementation(libs.gson)
     implementation(libs.bundles.log4j)
     implementation(libs.night.config.toml)
-
-    testImplementation(kotlin("test"))
-    testImplementation(platform(libs.junit.bom))
-    testRuntimeOnly(libs.junit.launcher)
 }
 
 kotlin {
@@ -121,14 +117,6 @@ tasks.shadowJar {
         exclude(dependency("org.cloudburstmc.protocol:.*:.*"))
         exclude(dependency("it.unimi.dsi:fastutil:.*"))
     }
-}
-
-tasks.test {
-    useJUnitPlatform()
-    jvmArgs(
-        "--enable-native-access=ALL-UNNAMED",
-        "--sun-misc-unsafe-memory-access=allow"
-    )
 }
 
 tasks.distZip { enabled = false }
