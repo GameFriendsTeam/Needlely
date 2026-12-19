@@ -54,37 +54,33 @@ object Skins {
 
     private fun animations(data: Map<String, Any>): List<AnimationData> =
         list(data, "AnimatedImageData").mapNotNull { entry ->
-            runCatching {
-                val image = image(entry, "Image", "ImageWidth", "ImageHeight") ?: return@runCatching null
-                val type = AnimatedTextureType.from((entry["Type"] as Number).toInt())
-                AnimationData(image, type, (entry["Frames"] as Number).toFloat())
-            }.getOrNull()
+            val image = image(entry, "Image", "ImageWidth", "ImageHeight") ?: return@mapNotNull null
+            val typeId = (entry["Type"] as? Number)?.toInt() ?: return@mapNotNull null
+            val frames = (entry["Frames"] as? Number)?.toFloat() ?: return@mapNotNull null
+            val type = AnimatedTextureType.values().getOrNull(typeId) ?: return@mapNotNull null
+            AnimationData(image, type, frames)
         }
 
     private fun personaPieces(data: Map<String, Any>): List<PersonaPieceData> =
         list(data, "PersonaPieces").mapNotNull { piece ->
-            runCatching {
-                PersonaPieceData(
-                    piece.text("PieceId"),
-                    piece.text("PieceType"),
-                    piece.text("PackId"),
-                    piece.flag("IsDefault"),
-                    piece.text("ProductId"),
-                )
-            }.getOrNull()
+            PersonaPieceData(
+                piece.text("PieceId"),
+                piece.text("PieceType"),
+                piece.text("PackId"),
+                piece.flag("IsDefault"),
+                piece.text("ProductId"),
+            )
         }
 
     private fun tintColors(data: Map<String, Any>): List<PersonaPieceTintData> =
         list(data, "PieceTintColors").mapNotNull { tint ->
-            runCatching {
-                val colors = (tint["Colors"] as List<*>).map { it as String }
-                if (colors.size != 4) return@runCatching null
-                PersonaPieceTintData(tint.text("PieceType"), colors)
-            }.getOrNull()
+            val values = tint["Colors"] as? List<*> ?: return@mapNotNull null
+            if (values.size != 4 || values.any { it !is String }) return@mapNotNull null
+            PersonaPieceTintData(tint.text("PieceType"), values.filterIsInstance<String>())
         }
 
     private fun image(data: Map<String, Any>, dataKey: String, widthKey: String, heightKey: String): ImageData? {
-        val bytes = runCatching { Base64.getDecoder().decode(data.text(dataKey)) }.getOrNull() ?: return null
+        val bytes = decodeBase64(data.text(dataKey)) ?: return null
         val width = (data[widthKey] as? Number)?.toInt() ?: return null
         val height = (data[heightKey] as? Number)?.toInt() ?: return null
         if (width !in 1..MAX_SIDE || height !in 1..MAX_SIDE || bytes.size != width * height * PIXEL) return null
@@ -107,12 +103,23 @@ object Skins {
         return Color(0xFF000000.toInt() or value.toInt(), true)
     }
 
-    private fun decode(value: String): String =
-        runCatching { String(Base64.getDecoder().decode(value)) }.getOrDefault("")
+    private fun decode(value: String): String = decodeBase64(value)?.let(::String) ?: ""
 
-    @Suppress("UNCHECKED_CAST")
     private fun list(data: Map<String, Any>, key: String): List<Map<String, Any>> =
-        (data[key] as? List<*>)?.filterIsInstance<Map<*, *>>()?.map { it as Map<String, Any> } ?: emptyList()
+        (data[key] as? List<*>)?.mapNotNull { value ->
+            val map = value as? Map<*, *> ?: return@mapNotNull null
+            map.entries.mapNotNull { (key, value) ->
+                val stringKey = key as? String ?: return@mapNotNull null
+                val entryValue = value ?: return@mapNotNull null
+                stringKey to entryValue
+            }.toMap()
+        } ?: emptyList()
+
+    private fun decodeBase64(value: String): ByteArray? = try {
+        Base64.getDecoder().decode(value)
+    } catch (_: IllegalArgumentException) {
+        null
+    }
 
     private fun Map<String, Any>.text(key: String): String = this[key] as? String ?: ""
 

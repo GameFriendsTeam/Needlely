@@ -12,6 +12,7 @@ import ru.gft.needlely.level.BlockChangeListener
 import ru.gft.needlely.level.Level
 import ru.gft.needlely.math.BlockFace
 import ru.gft.needlely.network.protocol.LevelEventPacket
+import ru.gft.needlely.network.protocol.LevelSoundEventPacket
 import ru.gft.needlely.network.protocol.UpdateBlockPacket
 import ru.gft.needlely.network.protocol.send
 
@@ -21,6 +22,7 @@ class PlayerBlocks(
     private val chunks: PlayerChunks,
     private val player: Player,
     private val inventory: PlayerInventorySync,
+    private val onSwing: () -> Unit,
 ) : BlockChangeListener {
     private var breaking: Vector3i? = null
 
@@ -59,18 +61,29 @@ class PlayerBlocks(
     override fun onBlockChange(x: Int, y: Int, z: Int, old: Block, new: Block) {
         if (!chunks.isLoaded(x shr 4, z shr 4)) return
         session.send(UpdateBlockPacket(x, y, z, new))
-        if (new.networkId == Blocks.AIR.networkId) session.send(LevelEventPacket.blockDestroyed(x, y, z, old))
+        if (new.networkId == Blocks.AIR.networkId) {
+            session.send(LevelEventPacket.blockDestroyed(x, y, z, old))
+        } else {
+            session.send(LevelSoundEventPacket.blockPlaced(x, y, z, new))
+        }
     }
 
     private fun breakAt(position: Vector3i?) {
         if (position == null) return
         breaking = null
-        if (!player.breakBlock(position.x, position.y, position.z)) resync(position)
+        if (player.breakBlock(position.x, position.y, position.z)) {
+            onSwing()
+        } else {
+            resync(position)
+        }
     }
 
     private fun placeAt(clicked: Vector3i, faceId: Int, hotbarSlot: Int) {
         val face = BlockFace.fromId(faceId)
-        if (face != null && player.placeBlock(clicked.x, clicked.y, clicked.z, face, hotbarSlot) != null) return
+        if (face != null && player.placeBlock(clicked.x, clicked.y, clicked.z, face, hotbarSlot) != null) {
+            onSwing()
+            return
+        }
         resync(clicked)
         face?.let { resync(Vector3i.from(clicked.x + it.offsetX, clicked.y + it.offsetY, clicked.z + it.offsetZ)) }
     }

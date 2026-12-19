@@ -2,6 +2,7 @@ package ru.gft.needlely.network
 
 import ru.gft.needlely.PlayerList
 import ru.gft.needlely.network.protocol.AddPlayerPacket
+import ru.gft.needlely.network.protocol.AnimatePacket
 import ru.gft.needlely.network.protocol.MovePlayerPacket
 import ru.gft.needlely.network.protocol.PlayerListPacket
 import ru.gft.needlely.network.protocol.RemoveEntityPacket
@@ -24,13 +25,18 @@ class PlayerVisibility(private val players: PlayerList) {
         players.others(session).forEach { it.send(packet) }
     }
 
+    fun swingArm(session: PlayerSession) {
+        val packet = AnimatePacket.swingArm(session.player.id)
+        players.others(session).forEach { it.send(packet) }
+    }
+
     private fun showLocked(session: PlayerSession) {
+        if (!players.register(session)) return
         val others = players.others(session)
         if (others.isNotEmpty()) {
             session.send(PlayerListPacket.add(others.map { it.player }))
             others.forEach { session.send(AddPlayerPacket(it.player)) }
         }
-        players.register(session)
         others.forEach {
             it.send(PlayerListPacket.add(listOf(session.player)))
             it.send(AddPlayerPacket(session.player))

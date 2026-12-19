@@ -26,9 +26,7 @@ class PlayerList(private val maxPlayers: Int) {
         count.decrementAndGet()
     }
 
-    fun register(session: PlayerSession) {
-        visible += session
-    }
+    fun register(session: PlayerSession): Boolean = visible.addIfAbsent(session)
 
     fun unregister(session: PlayerSession): Boolean = visible.remove(session)
 
